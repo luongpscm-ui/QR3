@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset=" UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chúc Mừng 20-10</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background: rgb(0, 0, 0);
+        font-family: 'Arial', sans-serif;
+    }
+    canvas {
+        display: block;
+    }
+    #countdown {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 20vw;
+        font-weight: bold;
+        color: white;
+        font-family: 'Press Start 2P', cursive;
+        text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+        z-index: 10;
+        opacity: 0;
+        transition: opacity 0.5s;
+    }
+    #message {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #fff;
+        font-size: 2em;
+        z-index: 20;
+        opacity: 0;
+    }
+    #message.show {
+        animation: popText 1.5s ease forwards;
+        text-shadow: 0 0 20px #ff69b4, 0 0 40px #fff;
+    }
+    @keyframes popText {
+        0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+        50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    }
+    #startBtn {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 2em;
+        padding: 16px 32px;
+        color: #fff;
+        background: #b60bd4;
+        border: none;
+        border-radius: 12px;
+        cursor: pointer;
+        z-index: 50;
+        box-shadow: 0 0 20px #ff69b4, 0 0 40px #fff;
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0%,100% { transform: translate(-50%, -50%) scale(1); }
+        50% { transform: translate(-50%, -50%) scale(1.1); }
+    }
+</style>
+</head>
+<body>
+    <canvas id="canvas"></canvas>
+    <div id="countdown"></div>
+    <div id="message">
+        <h1>Happy Vietnamese Women’s Day 💖</h1>
+        <h2>🎉 HAPPY 20-10 🎉</h2>
+        <h3>Wishing you endless happiness, love, and success in everything you do. 💕</h3>
+    </div>
+    <button id="startBtn">👉 ĐỤNG TUI ĐI 👈</button>
+
+    <!-- Âm thanh -->
+    <audio id="firework1" preload="auto">
+        <source src="https://orangefreesounds.com/wp-content/uploads/2025/06/Powerful-pyrotechnic-explosion-sound-effect.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="firework2" preload="auto">
+        <source src="https://orangefreesounds.com/wp-content/uploads/2024/12/Pyrotechnic-explosion-sound-effect.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="beepSound" preload="auto">
+        <source src="https://www.orangefreesounds.com/wp-content/uploads/2021/12/Barcode-scanner-beep-sound.mp3" type="audio/mpeg">
+    </audio>
+    <audio id="bgm" src="https://cdn.pixabay.com/audio/2023/06/22/audio_3b75b6d99b.mp3" preload="auto" loop></audio>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const countdownEl = document.getElementById('countdown');
+const messageEl = document.getElementById('message');
+const firework1 = document.getElementById('firework1');
+const firework2 = document.getElementById('firework2');
+const beepSound = document.getElementById('beepSound');
+const bgm = document.getElementById('bgm');
+const startBtn = document.getElementById('startBtn');
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+// MATRIX EFFECT
+const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const names = ["BELLA","DAISY","SUNNY","EIRA","SARAH",
+               "JESSICA","AMBER","LORA","ANNIE","TINA","EMILY"];
+const fontSize = 16;
+const columns = Math.floor(canvas.width / fontSize);
+const drops = Array(columns).fill(1);
+
+function drawMatrix() {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < drops.length; i++) {
+        let text;
+        if (Math.random() < 0.002) { // random tên nhân viên
+            text = names[Math.floor(Math.random() * names.length)];
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = 'bold 38px monospace';
+        } else {
+            text = chars[Math.floor(Math.random() * chars.length)];
+            ctx.fillStyle = '#FF69B4';
+            ctx.font = fontSize + 'px monospace';
+        }
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+    }
+}
+
+// FIREWORKS
+let fireworks = [];
+class Firework {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vy = -Math.random() * 10 - 10;
+        this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+        this.particles = [];
+        this.exploded = false;
+        this.maxHeight = Math.random() * 200 + 150;
+    }
+    update() {
+        if (!this.exploded) {
+            this.y += this.vy;
+            this.vy += 0.2;
+            if (this.y <= this.maxHeight) this.explode();
+        } else {
+            this.particles.forEach(p => p.update());
+            this.particles = this.particles.filter(p => p.life > 0);
+        }
+    }
+    draw() {
+        if (!this.exploded) {
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            this.particles.forEach(p => p.draw());
+        }
+    }
+    explode() {
+        this.exploded = true;
+        const fwSounds = [firework1, firework2];
+        const randomSound = fwSounds[Math.floor(Math.random() * fwSounds.length)];
+        randomSound.currentTime = 0;
+        randomSound.play().catch(()=>{});
+        for (let i = 0; i < 50; i++) {
+            this.particles.push(new Particle(this.x, this.y, this.color));
+        }
+    }
+}
+class Particle {
+    constructor(x, y, color) {
+        this.x = x; this.y = y; this.color = color;
+        this.vx = (Math.random() - 0.5) * 10;
+        this.vy = (Math.random() - 0.5) * 10;
+        this.life = 1;
+        this.decay = Math.random() * 0.015 + 0.005;
+        this.size = Math.random() * 3 + 1;
+    }
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.vy += 0.15;
+        this.life -= this.decay;
+    }
+    draw() {
+        ctx.globalAlpha = this.life;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+}
+function drawFireworks() {
+    fireworks.forEach((fw, i) => {
+        fw.update();
+        fw.draw();
+        if (fw.exploded && fw.particles.length === 0) fireworks.splice(i, 1);
+    });
+}
+function launchFirework() {
+    if (Math.random() < 0.4) fireworks.push(new Firework(Math.random() * canvas.width, canvas.height));
+}
+
+// COUNTDOWN
+function startCountdown() {
+    let count = 3;
+    countdownEl.style.opacity = 1;
+    const interval = setInterval(() => {
+        countdownEl.textContent = count;
+        beepSound.currentTime = 0;
+        beepSound.play().catch(()=>{});
+        count--;
+        if (count < 0) {
+            clearInterval(interval);
+            countdownEl.style.opacity = 0;
+            fireworksActive = true;
+            startFireworks();
+        }
+    }, 1000);
+}
+function startFireworks() {
+    const fwInterval = setInterval(launchFirework, 300);
+    setTimeout(() => {
+        clearInterval(fwInterval);
+        showMessage();
+    }, 10000);
+}
+function showMessage() {
+    messageEl.classList.add('show');
+}
+
+// MAIN LOOP
+let fireworksActive = false;
+function animate() {
+    drawMatrix();
+    if (fireworksActive) drawFireworks();
+    requestAnimationFrame(animate);
+}
+animate();
+
+// START BUTTON
+startBtn.addEventListener('click', async () => {
+    startBtn.remove();
+    try {
+        const ctxAudio = new (window.AudioContext || window.webkitAudioContext)();
+        await ctxAudio.resume();
+    } catch {}
+    bgm.play().catch(()=>{});
+    startCountdown();
+});
+
+// Resize
+window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+</body>
+</html>
